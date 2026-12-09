@@ -264,14 +264,22 @@ int main() {
         const auto recalled = tapto::recall_history({}, noted, "", 10);
         CHECK_EQ(recalled.empty() ? std::string() : recalled.front(), "read lib/a.h");
 
-        // A compaction inside a turn starts again from one message: the task
-        // (with its folder note, when the first prompt had one) and the
-        // summary. The marker, then the task as the prompt.
+        // A compaction starts again from one message: the user's requests
+        // (with a folder note, when a prompt had one) and the summary. The
+        // marker, then each request as a prompt.
         json compacted = json::array();
         compacted.push_back({{"role", "user"},
-                             {"content", tapto::compact_seed(sent, "and the tests", "did X", "")}});
+                             {"content", tapto::compact_seed({sent, "and the tests"}, "did X", "")}});
         compacted.push_back({{"role", "assistant"}, {"content", "Carrying on."}});
-        CHECK_EQ(render(tapto::session_transcript(compacted)), "S:|U:read lib/a.h|M:Carrying on.|");
+        CHECK_EQ(render(tapto::session_transcript(compacted)),
+                 "S:|U:read lib/a.h|U:and the tests|M:Carrying on.|");
+        // the shape before: the task, then the turn's request
+        json old_shape = json::array();
+        old_shape.push_back({{"role", "user"},
+                             {"content", "fix it\n\n---\n(This conversation outgrew the model's context window "
+                                         "and was compacted. ...)\n\n## The request being worked on now\n\nand "
+                                         "the tests\n\n## Summary of the work so far\n\ndid X"}});
+        CHECK_EQ(render(tapto::session_transcript(old_shape)), "S:|U:fix it|U:and the tests|");
 
         CHECK_EQ(render(tapto::session_transcript(json::object())), "");
         CHECK_EQ(render(tapto::session_transcript(json::parse(R"([1,"x",{"role":"user"}])"))), "");

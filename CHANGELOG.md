@@ -191,8 +191,17 @@ newer build never looks older than the one it replaces.
   them are saved in `@tmp`, and a note at each cut tells the model which
   lines of that file hold the rest. A matching line longer than 300 bytes is
   shortened, with its length, and a result too long to show goes to `@tmp`.
+- `/compact` now works like the summary made when a conversation outgrows the
+  context window: your prompts are kept word for word, with a summary of the
+  rest and the folders you granted, and `/compact <focus>` still says what the
+  summary should keep in mind.
 
 ### Fixed
+
+- A conversation summarized because it outgrew the context window kept only
+  your first prompt and the latest one, so an instruction in between ("do
+  this change", then "you have the access you need") could get lost and the
+  model went back to the first prompt. Every prompt is now kept, in order.
 
 - A line of the reply with a `|` in it, such as a shell pipe or `a | b`,
   was drawn as a table, and the lines after it with one too. A table now

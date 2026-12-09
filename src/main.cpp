@@ -2587,8 +2587,10 @@ int cmd_chat(const std::string& requested_provider, bool resume,
     // (auto-compact): libtapto summarizes the conversation and goes on from
     // the summary. The notes that told the model of folder grants are gone
     // with the old conversation, so a grant the system prompt does not hold
-    // goes into the new one as the state of the work.
-    ai_config.setCompactCallback([&](const tapto::CompactInfo&) -> std::string {
+    // goes into the new one as the state of the work. /compact is told here
+    // too: history_changed then writes the folders into the system prompt.
+    ai_config.setCompactCallback([&](const tapto::CompactInfo& info) -> std::string {
+        if (info.command) return {};
         ui::end_status();
         ui::print_line("\x1b[2m(the conversation outgrew the context window: it was summarized, "
                        "and the turn goes on)\x1b[0m");

@@ -343,11 +343,16 @@ std::vector<TranscriptEntry> session_transcript(const json& history, const Trans
             out.push_back({Who::Summary, std::string()});
             continue;
         }
-        // A compaction inside a turn (auto-compact) starts again from the
-        // task, then the summary: the marker, and the task as the prompt.
-        if (const std::string task = tapto::task_of_seed(text); task.size() != text.size()) {
+        // A compaction (auto-compact, /compact) starts again from the user's
+        // requests, then the summary: the marker, and each request as a prompt.
+        if (auto prompts = tapto::prompts_of_seed(text)) {
             out.push_back({Who::Summary, std::string()});
-            text = task;
+            for (auto& p : *prompts) {
+                p = without_folder_note(p);
+                trim_end(p);
+                if (!p.empty()) out.push_back({Who::User, std::move(p)});
+            }
+            continue;
         }
         text = without_folder_note(text);
         if (!text.empty()) out.push_back({Who::User, std::move(text)});
