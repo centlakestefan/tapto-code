@@ -11,6 +11,11 @@
 //
 // The provider's URL is often a gateway (LiteLLM) that has no such numbers,
 // so the server's metrics have a URL of their own. The plugin has no tools.
+// Providers on different servers each name theirs in the one setting,
+//
+//   metrics-url = qwen38=http://gpu02:8000/metrics, qwen4=http://gpu03:8000/metrics
+//
+// and the host's status call says which provider the turn talks to.
 //
 // The host asks for the text about once a second, on a thread of its own
 // (ITaptoPluginStatus), and the answer must come at once, so the fetching is
@@ -86,12 +91,13 @@ public:
 
     SRESULT SCOM_CALL Configure(const char* json_config) override {
         const json c = json::parse(json_config ? json_config : "{}", nullptr, false);
-        std::string url;
+        std::string setting;
         if (c.is_object() && c.contains("metrics-url") && c["metrics-url"].is_string())
-            url = trim(c["metrics-url"].get<std::string>());
+            setting = trim(c["metrics-url"].get<std::string>());
         {
             std::lock_guard<std::mutex> lock(m_mutex);
-            m_url = url;
+            m_setting = setting;
+            m_url.clear(); // the provider's, taken from the setting at the next Status
             m_text.clear();
         }
         if (!m_thread.joinable()) m_thread = std::thread([this] { run(); });
@@ -111,15 +117,26 @@ public:
     }
 
     // What was last fetched; the fetch thread is told the host is asking.
-    // `json_context` is not needed: the server is the one metrics-url names.
-    SRESULT SCOM_CALL Status(const char*, char*& text_out) override {
+    // `json_context` names the turn's provider, whose server metrics-url
+    // gives; another provider's server is another URL, and no old text.
+    SRESULT SCOM_CALL Status(const char* json_context, char*& text_out) override {
+        const json ctx = json::parse(json_context ? json_context : "{}", nullptr, false);
+        const std::string provider =
+            ctx.is_object() && ctx.contains("provider") && ctx["provider"].is_string()
+                ? ctx["provider"].get<std::string>()
+                : std::string();
         m_asked.store(Clock::now().time_since_epoch().count());
-        m_wake.notify_all();
         std::string text;
         {
             std::lock_guard<std::mutex> lock(m_mutex);
+            const std::string url = metrics::metrics_url_for(m_setting, provider);
+            if (url != m_url) {
+                m_url = url;
+                m_text.clear();
+            }
             text = m_text;
         }
+        m_wake.notify_all();
         return hand_out(text, text_out);
     }
 
@@ -198,9 +215,10 @@ private:
         }
     }
 
-    std::mutex m_mutex;              // m_url, m_text, m_stop
+    std::mutex m_mutex;              // m_setting, m_url, m_text, m_stop
     std::condition_variable m_wake;
-    std::string m_url;
+    std::string m_setting;           // metrics-url as set
+    std::string m_url;               // the turn's provider's, from m_setting
     std::string m_text;
     bool m_stop = false;
     std::atomic<Clock::rep> m_asked{0}; // when Status was last called

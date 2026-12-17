@@ -169,7 +169,12 @@ newer build never looks older than the one it replaces.
 - `/add-plugin metrics` shows your model server's load on the status line
   while the model works: the tokens per second it generates, how many requests
   it is serving, any queue, and how full its cache is. Point `metrics-url` at
-  the server's own metrics (vLLM or llama.cpp).
+  the server's own metrics (vLLM or llama.cpp), or name one per provider when
+  they run on different servers: `qwen38=http://gpu02:8000/metrics,
+  qwen4=http://gpu03:8000/metrics`.
+- `/add-plugin rules` gives the model your own rules in every project, such as
+  a coding standard it keeps getting wrong. `/rules <rule>` adds one, `/rules`
+  lists them and `/rules remove <n>` removes one.
 
 ### Changed
 
