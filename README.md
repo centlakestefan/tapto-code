@@ -543,11 +543,35 @@ Prometheus metrics, vLLM's or llama.cpp's, at the URL `metrics-url` names:
 tapto-code --global config set metrics-url http://gpu-box:8000/metrics
 ```
 
+With providers on different servers, name each one's:
+
+```
+tapto-code --global config set metrics-url "qwen38=http://gpu02:8000/metrics, qwen4=http://gpu03:8000/metrics"
+```
+
 That is the server's own address, not the provider URL: a gateway in front of
 it (LiteLLM) has no such numbers. The numbers are the whole server's, other
 users' requests included. They are fetched every two seconds while the model
 works, and not at all between turns; a server that does not answer leaves the
 line as it was.
+
+**Your own rules.** With `/add-plugin rules` (or `plugin.rules = ro`) the
+model gets your rules for how it works in the system prompt, in every
+project: the coding standard it keeps getting wrong, the shared module it
+should use. When it gets something wrong, ask it to put the lesson in one
+sentence, and add that:
+
+```
+/rules Log with the Trace macro, never printf.
+/rules                  lists them, numbered
+/rules remove 2         removes rule 2
+```
+
+The rules are the `- ` lines of `~/.tapto/plugins/rules/rules.md`, which you
+can also edit by hand; the rest of the file goes into the prompt with them. A
+rule applies from the next prompt. The model cannot change the file: only you
+write your rules, so a file or a command's output can never talk it into
+adding one.
 
 **First run:** if no provider/api-key is configured, tapto-code prompts for them
 interactively and saves them to the global (`~/.tapto`) config, then starts

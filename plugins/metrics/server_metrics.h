@@ -85,4 +85,32 @@ inline std::string format_server_metrics(const ServerMetrics& m, double tokens_p
     return out;
 }
 
+// The URL the metrics-url setting gives `provider`. Providers on different
+// servers each name theirs, "qwen38=http://gpu02:8000/metrics,
+// qwen4=http://gpu03:8000/metrics"; a plain URL is every provider's, as is
+// an entry without a name among the named ones. Empty when none applies.
+// An entry is named only when what comes before its first '=' holds no
+// "://", so a plain URL with '=' in its query stays a URL.
+inline std::string metrics_url_for(const std::string& setting, const std::string& provider) {
+    auto trim = [](const std::string& s) {
+        const auto b = s.find_first_not_of(" \t\r\n");
+        if (b == std::string::npos) return std::string();
+        return s.substr(b, s.find_last_not_of(" \t\r\n") - b + 1);
+    };
+    std::string fallback;
+    std::istringstream in(setting);
+    std::string entry;
+    while (std::getline(in, entry, ',')) {
+        entry = trim(entry);
+        if (entry.empty()) continue;
+        const size_t eq = entry.find('=');
+        if (eq == std::string::npos || entry.find("://") < eq) {
+            if (fallback.empty()) fallback = entry;
+            continue;
+        }
+        if (trim(entry.substr(0, eq)) == provider) return trim(entry.substr(eq + 1));
+    }
+    return fallback;
+}
+
 } // namespace metrics

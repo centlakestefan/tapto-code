@@ -163,6 +163,10 @@ target_compile_definitions(tapto-plugin-metrics PRIVATE CPPHTTPLIB_OPENSSL_SUPPO
 if(WIN32)
   target_link_libraries(tapto-plugin-metrics PRIVATE crypt32 ws2_32)
 endif()
+# rules, also ours: the user's own rules for the model, added with /rules and
+# kept in ~/.tapto/plugins/rules/rules.md, in the prompt in every project.
+tapto_plugin(tapto-plugin-rules rules plugins/rules/rules.cpp)
+target_link_libraries(tapto-plugin-rules PRIVATE nlohmann_json::nlohmann_json)
 get_property(_tapto_plugins GLOBAL PROPERTY TAPTO_PLUGINS)
 if(_tapto_plugins)
   add_dependencies(tapto-code ${_tapto_plugins})
@@ -297,3 +301,10 @@ add_executable(test-metrics tests/test_metrics.cpp)
 target_include_directories(test-metrics PRIVATE plugins/metrics)
 tapto_code_warnings(test-metrics)
 add_test(NAME metrics COMMAND test-metrics)
+
+# The rules plugin's file: rules added, listed and removed, the user's other
+# lines kept, and the prompt made of them.
+add_executable(test-rules tests/test_rules.cpp)
+target_include_directories(test-rules PRIVATE plugins/rules)
+tapto_code_warnings(test-rules)
+add_test(NAME rules COMMAND test-rules)

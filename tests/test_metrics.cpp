@@ -83,6 +83,19 @@ int main() {
     CHECK_EQ(format_server_metrics(none, -1), "");
     CHECK_EQ(format_server_metrics(parse_server_metrics(""), -1), "");
 
+    // metrics-url: a plain URL is every provider's; named entries each
+    // provider's, an unnamed one among them the rest's; a '=' in a plain
+    // URL's query names nothing.
+    using metrics::metrics_url_for;
+    CHECK_EQ(metrics_url_for("http://a:8000/metrics", "qwen4"), "http://a:8000/metrics");
+    const std::string per = "qwen38=http://gpu02:8000/metrics, qwen4 = http://gpu03:8000/metrics";
+    CHECK_EQ(metrics_url_for(per, "qwen4"), "http://gpu03:8000/metrics");
+    CHECK_EQ(metrics_url_for(per, "qwen38"), "http://gpu02:8000/metrics");
+    CHECK_EQ(metrics_url_for(per, "claude"), "");
+    CHECK_EQ(metrics_url_for(per + ", http://other/metrics", "claude"), "http://other/metrics");
+    CHECK_EQ(metrics_url_for("http://a/metrics?x=1", "qwen4"), "http://a/metrics?x=1");
+    CHECK_EQ(metrics_url_for("", "qwen4"), "");
+
     std::cout << (g_failures ? "FAILED " : "ok ") << (g_checks - g_failures) << "/" << g_checks
               << " checks\n";
     return g_failures ? 1 : 0;
